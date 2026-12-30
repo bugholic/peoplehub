@@ -5,8 +5,10 @@
 - Next.js 16 App Router (`src/app`): pages and route handlers. No middleware; every page and route checks auth.
 - PostgreSQL through Prisma 7 (`src/lib/prisma.ts` raw client, `src/lib/db.ts` tenant-scoped client).
 - Better Auth (`src/lib/auth.ts`), mounted at `/api/auth/[...all]`.
-- Sibling Expo app (`../mobile`), still signing in with Clerk.
+- Expo app in the same repo (`apps/mobile`), still signing in with Clerk.
 - External: Supabase (Postgres, object storage), Google (sign-in, Calendar), SMTP or Resend, Expo push (FCM), GitHub Releases (Android APK), Vercel cron, GitHub Actions.
+
+- `packages/shared` (`@peoplehub/shared`): week-off, profile-field and year-cycle rules used by web and mobile, TypeScript source compiled through `transpilePackages`. `src/lib/{week-off,profile-fields,year-cycle}.ts` re-export it.
 
 ## Request flow
 

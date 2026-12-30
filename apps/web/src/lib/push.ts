@@ -14,7 +14,7 @@ const TIMEOUT_MS = 10_000;
 /** Receipts are ready after about 15 minutes and are dropped after 24 hours. */
 const RECEIPT_READY_MS = 15 * 60_000;
 const RECEIPT_GONE_MS = 24 * 60 * 60_000;
-/** Must match the channel the app creates (mobile/src/lib/push.ts). */
+/** Must match the channel the app creates (apps/mobile/src/lib/push.ts). */
 const ANDROID_CHANNEL = "default";
 /** FCM / APNs refuse payloads over 4 KB. */
 const MAX_BODY = 500;

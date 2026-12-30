@@ -1,5 +1,5 @@
 /**
- * Phone numbers are stored in E.164 ("+919876543210"). Copy of peoplehub/src/lib/phone.ts;
+ * Phone numbers are stored in E.164 ("+919876543210"). Copy of apps/web/src/lib/phone.ts;
  * keep the two in step.
  */
 

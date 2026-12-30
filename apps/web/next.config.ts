@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Workspace package that ships TypeScript source.
+  transpilePackages: ["@peoplehub/shared"],
   experimental: {
     agentUpgrade: "security",
   },

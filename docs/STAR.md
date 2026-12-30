@@ -1,78 +1,14 @@
-# Work log (STAR)
+# PeopleHub monorepo: STAR log
 
-## 2026-12-28: Logo redesign and opening animation
+Append-only. Work on the repo as a whole; each app keeps its own log in `apps/*/docs/STAR.md`.
 
-- **Situation:** The logo's antennae and side figures made it look like an insect, and the app opened with no brand moment.
-- **Task:** Design a mark that shows people together and stays readable at favicon size, and animate it on open without a flash of the page or a replay on every refresh.
-- **Action:** Tested concepts as SVGs at 16 to 36 px on light and dark. Dropped a lowercase "h", a "P" and a three-colour circle after feedback (J, too plain, Slack). Settled on one ribbon forming three people, in a single flat blue. Rendered the splash on the server with CSS only (`stroke-dashoffset`), and gated it with an inline script that reads `sessionStorage` before first paint.
-- **Result:** All logo files and icons replaced. In headless Chrome on `/sign-in`, light and dark, the animation plays on first open, not on reload or with reduced motion, with no console errors. Not checked on signed-in pages, not deployed, and the mobile app still has the old art.
+## 2026-12-30: Two repos into one monorepo
 
-## 2026-12-28: Correction requests that never reached the reporting manager
-
-- **Situation:** An attendance correction was approved by an admin, and the reporting manager had never seen it. Selecting a reporting manager and giving them approval rights were separate settings, and a missing right sent requests to HR with no warning.
-- **Task:** Make the selected reporting manager enough for approvals, without overwriting custom roles, exposing requests to skip-level managers or touching the production database.
-- **Action:** Traced submit, routing, list and notification code. Derived the team permissions from active direct reports inside `effectivePermissions()` instead of storing a role, and reduced `resolveApprover()` to "active and has a login". Also made the Regularizations tab open on the team list for approvers. Compared failing tests with an unmodified copy of the commit.
-- **Result:** Tests on a throwaway Postgres confirm a Member with a report receives and can decide the request, and loses the rights with their last active report. 353 tests pass; the 4 failures also occur without the change. The original request's exact routing was not confirmed, and the change is not deployed.
-
-## 2026-12-28: Push delivery and app version API for the mobile app
-
-- **Situation:** `notify()` reached people in the app and by email only, and the mobile app couldn't learn that a new version existed.
-- **Task:** push to phones without slowing requests, without pushing to signed-out phones, and publish the version with no manual step per release.
-- **Action:** added `PushDevice` with a cascading foreign key to the Better Auth `Session`, a sender that runs after the response and drops dead tokens from tickets and receipts, and `GET /api/mobile/version`, which reads a release asset instead of GitHub's rate-limited API and caps the minimum version at the published one.
-- **Result:** the new tests pass; the 4 failures in the full suite also occur on the unmodified commit. Against a local server, registering stored the phone and signing out removed it. The migration is not applied to production, and delivery through Firebase is not tested.
-
-## 2026-12-24: Activity log for organization admins
-
-- **Situation:** Nothing recorded who changed an employee, role, balance or setting, so an admin could not answer "who did this?". Changes arrive through API routes, scheduled jobs, AI assistants (MCP), the platform console and Better Auth's own endpoints.
-- **Task:** Record every organization-level action and give admins a searchable view, without storing sensitive values, failing the action when logging fails, or touching the production database that `.env` points at.
-- **Action:** Added an append-only `ActivityLog` table and explicit post-save logging in each route, with field diffs for edits; used Better Auth hooks for sign-ins and membership; split the writer into its own module to avoid an import cycle with `auth.ts`; added a keyset-paginated admin API and page. Wrote a test that scans every route file and fails when a mutating handler neither logs nor is exempt. Real-endpoint tests showed Better Auth refuses `remove-member` even to owners here, so the hook planned for it was dropped.
-- **Result:** 344 tests pass on a throwaway Postgres; the 2 failures also occur on the unmodified commit. Type check, lint, build and spec lint pass. The page was checked in headless Chrome on desktop and mobile widths. The migration is not yet applied to production.
-
-## 2026-12-24: Removed repeated auth and settings queries from API route handlers
-
-- **Situation:** Screens fetched several API routes whose handlers depended on tenant-scoped Prisma queries. Each tenant query awaited `activeOrgId()`, which re-ran `getRequestIdentity()` (`auth.api.getSession()` plus `Member` lookup), and Redis-style assumptions about React `cache()` memoising across calls turned out false for Route Handlers in Next.js 16. A temporary probe route calling a `cache()`-wrapped function twice returned `{"a":1,"b":2,"calls":2}`.
-- **Task:** Resolve identity, session, role and organization settings once per API request without breaking Server Component caching, batch the attendance team report's per-employee queries, add tenant-scoped Employee indexes, and do not touch the production database.
-- **Action:** Added `src/lib/request-memo.ts` using `AsyncLocalStorage` (`withRequestMemo`, `memo` with rejection eviction), wrapped `route()` in it, and applied `memo()` inside `cache()` wrappers for `readIdentity`, `resolve` and timezone/org-settings helpers. Consolidated org settings reads, refactored `getMonth` with shared pure `monthRows()`, added batched `getMonthSummaries()` for `/api/attendance/report`, added three composite `Employee` indexes with migration `20261226030000_employee_tenant_indexes`, and wrote `request-memo.test.ts`.
-- **Result:** `npx tsc --noEmit` clean, `npm run lint` 0 errors (5 existing warnings), `npm test` 201 passed / 133 skipped (DB-gated), targeted memo/attendance/timezone run 30 passed / 3 skipped, `npx prisma validate` valid. No production DB access and no live latency measurement.
-
-## 2026-12-23: Replaced Clerk with Better Auth in the web app and API
-
-- **Situation:** Users, organizations, roles, Google tokens and MCP OAuth all lived in Clerk. The web app had to move to Better Auth while the Expo app stayed on Clerk.
-- **Task:** Keep Clerk user and organization IDs, keep organization features (except deletion), leave mobile working, and do not test against the production database.
-- **Action:** Added the Better Auth server and auth tables sharing `Organization`; replaced Clerk calls with a request-identity resolver and Prisma queries; built the auth, account, consent and member screens; moved Calendar and MCP to Better Auth; wrote an idempotent import script. Ran the built app against a throwaway Postgres with a local mail sink and headless Chrome.
-- **Result:** Build, type check and lint pass; 321 tests pass, with 2 failures that also occur without this change; 41 live API checks and 7 browser flows pass. The live run caught and led to fixing an OAuth table seeding error, rejected loopback MCP clients, a refused sign-up shown as success and a signing-key dependency on every page load. Not yet deployed.
-
-## 2026-12-23: Made the Better Auth migration safe for the running release
-
-- **Situation:** A check before deploying showed the migration added `Organization.slug` as `NOT NULL` with no default, while the released code inserts organizations without it. The only configured database was production.
-- **Task:** Rehearse backup and migration away from production and keep old-release inserts working.
-- **Action:** Added a `gen_random_uuid()` column default; ran Postgres in Podman; applied the old schema and seed, took a `pg_dump`, restored it into a scratch database, then ran `prisma migrate deploy` and an insert/upsert with the old Prisma client.
-- **Result:** 1 organization and 30 employees before, in the restored copy and after migrating; the old-client insert and upsert succeeded; 321 tests pass, the same 2 as before fail. Production not touched.
-
-## 2026-12-23: Animated sign-in street and check-in desk
-
-- **Situation:** The signed-out pages had a plain split layout and the check-in card gave no visual cue of being at work.
-- **Task:** Centre the sign-in panel, show people walking to work, and show a desk that is empty until check-in, without a new dependency and respecting reduced motion.
-- **Action:** Built one SVG walking figure reused by both scenes, animated with CSS keyframes; drove the desk from `today.openSince` in `TodayCard` and `PunchCard`. When the walkers did not move on the running dev server, compared the served stylesheet with a production build.
-- **Result:** The build contains all 9 keyframes and the walkers move on a fresh server; the dev server was holding a stale stylesheet. Type check passes. The signed-in dashboard was not visually checked.
-
-## 2026-12-23: Closed an exposure in the auth migrations before production
-
-- **Situation:** While planning the cutover, the new Better Auth and OAuth tables turned out to have no row level security, so Supabase's public API would have exposed them. Not yet applied to production.
-- **Task:** Secure them before any production run without rewriting migrations already applied locally.
-- **Action:** Added `20261226020000_auth_rls`, enabling RLS with no policies on every public table that lacked it, and applied it to the local database.
-- **Result:** 0 public tables without RLS locally; the app, which connects as the table owner, still serves the sign-in page.
-
-## 2026-12-23: Organization deletion and admin assignment in the platform console
-
-- **Situation:** The platform console only managed subscriptions and plans. Operators could not delete an organization, or give one a new admin.
-- **Task:** Add both without leaving orphaned tenant data, touching other organizations, or letting an organization lose its last admin.
-- **Action:** Tenant tables have no foreign key to `Organization`, so deletion removes each table explicitly in one transaction, with a test that compares the list to `schema.prisma`; the operator must retype the name, checked on the server. Admin assignment promotes, adds or invites depending on the account. Extracted the shared invitation code. Tested against a local Postgres with storage and mail mocked.
-- **Result:** After a delete, all tables with `organizationId` hold 0 rows for it and the other organization's rows remain. The new tests pass; the full suite has only the 2 failures that existed before.
-
-## 2026-12-28: Phones could not register for push in production
-
-- **Situation:** the first mobile build with Firebase (1.0.9) showed "Couldn't connect this phone" under Phone notifications, right after the Firebase and FCM setup.
-- **Task:** find out whether Firebase, the app or the server was at fault, and get a real notification onto a phone.
-- **Action:** `adb logcat` showed the app failing on a 500 `ApiError`, after it already had its Expo token, which ruled out Firebase. Vercel runtime errors showed `P2021`: `public.PushDevice` did not exist. The code had been deployed without migration `20261228000000_push_devices`, because the Vercel build runs only `prisma generate && next build`. Confirmed with `prisma migrate status` that it was the only pending migration, then ran `prisma migrate deploy`.
-- **Result:** the phone registered on the next app start with no rebuild or redeploy. One test push got an `ok` ticket and an `ok` receipt from Expo and appeared on the phone.
+- **Situation:** the Next.js app and the Expo app lived in two repos in sibling folders, with API types and three rule files copied by hand. Production (Vercel, EAS builds, cron workflows) ran from those repos, and features were still being written in them.
+- **Task:** build the monorepo in a new folder without touching the old folders or anything deployed, and keep git history and dependency versions.
+- **Action:**
+  - Cloned the web repo locally with no remote, imported mobile with `git subtree add`, moved the web app to `apps/web` and extracted `packages/shared`.
+  - Merged the two lockfiles with a script instead of resolving again. The first Android bundle failed: `@expo/metro-config` needs `hermes-parser ^0.36` but got the web's 0.25.1 from the root `node_modules`, because npm trusts a seeded lockfile. The script now checks every dependency range and nests the original version where the root one doesn't fit.
+  - Ran eas-cli's own ignore code against the new layout. On Windows it skips nested `.gitignore` files, so `android/`, `.next/` and `credentials.json` would have been uploaded; those rules are now in the root file with full paths. The same check showed that ignoring `apps/mobile/.env` would ship an app pointing at `http://10.0.2.2:3000`, so it stays committed.
+  - Rehearsed the CI and Vercel installs from clean clones, and merging the old repos' newer work with `git merge -X subtree=…`.
+- **Result:** both apps install, build and pass their checks from clean clones (215 web tests; 148 DB tests skipped because no database was configured), and a debug-signed APK builds. The web's 418 production packages and the 91 npm packages in the Android bundle kept their versions. All 764 files of the two repos arrived, except the two lockfiles that were merged into one. A trial merge of the old repos' newer work conflicted only in four docs and workflow files. Not yet deployed.

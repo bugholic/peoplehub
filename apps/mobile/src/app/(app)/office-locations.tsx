@@ -183,7 +183,7 @@ function TimeZoneField({ value, onChange }: { value: string; onChange: (value: s
   );
 }
 
-/** Same limits as the API (peoplehub/src/lib/validators.ts, locationCreateSchema). */
+/** Same limits as the API (apps/web/src/lib/validators.ts, locationCreateSchema). */
 function problemWith(draft: Draft): string | null {
   if (!draft.name.trim()) return 'A location needs a name.';
   if (Boolean(draft.latitude.trim()) !== Boolean(draft.longitude.trim())) {

@@ -19,7 +19,7 @@ One file to understand how PeopleHub got to where it is: **what** was built each
    - If this file has unstaged hand edits when you commit, the hook refreshes the ledger but doesn't stage the file, so it won't sweep half-written notes into an unrelated commit.
    - `node scripts/devlog.mjs --check` exits 1 when the ledger is stale (for CI).
 4. **Write commit messages for this log**: a subject that says what changed (not "fixed design"), and a body with *Why:* and *How:*. The ledger quotes the body verbatim, so the history is only as good as the messages.
-5. Feature-level detail still lives where it did: [`TODO.md`](./TODO.md) (task list + progress log), [`MOBILE-HANDOFF.md`](./MOBILE-HANDOFF.md) (what the mobile app must mirror), [`MCP.md`](./MCP.md), [`HRMS-GAP-ANALYSIS.md`](./HRMS-GAP-ANALYSIS.md), [`../CHECKPOINT.md`](../CHECKPOINT.md) (the October build). This log links to them rather than copying them.
+5. Feature-level detail still lives where it did: [`TODO.md`](../apps/web/docs/TODO.md) (task list + progress log), [`MOBILE-HANDOFF.md`](../apps/web/docs/MOBILE-HANDOFF.md) (what the mobile app must mirror), [`MCP.md`](../apps/web/docs/MCP.md), [`HRMS-GAP-ANALYSIS.md`](../apps/web/docs/HRMS-GAP-ANALYSIS.md), [`../CHECKPOINT.md`](../apps/web/CHECKPOINT.md) (the October build). This log links to them rather than copying them.
 
 Journal entry template:
 
@@ -47,10 +47,11 @@ Journal entry template:
 | Area | Detail |
 |---|---|
 | Product | Multi-tenant HRMS: employee directory and profiles, attendance (geofenced office or remote sessions, shifts, regularization, remote-work approval), leave (types, balances, combined leave, approvals), holidays, notifications (in-app + email), roles and permissions, platform plans, MCP server for AI assistants. |
-| Web/API repo | This repo, `github.com/bugholic/bugs-peoplehub` (branch `main`), deployed on Vercel (`bugs-peoplehub.vercel.app`). |
-| Mobile repo | `github.com/bugholic/bugs-peoplehub-app` (Expo, sibling folder `../mobile`). It follows the web app; what it must mirror is in [`MOBILE-HANDOFF.md`](./MOBILE-HANDOFF.md). |
+| Web/API | `apps/web` in this repo, deployed on Vercel (`bugs-peoplehub.vercel.app`). Paths in entries before 2026-12-30 are relative to it. |
+| Mobile | `apps/mobile` in this repo (Expo; before 2026-12-30 `github.com/bugholic/bugs-peoplehub-app`). It follows the web app; what it must mirror is in [`MOBILE-HANDOFF.md`](../apps/web/docs/MOBILE-HANDOFF.md). |
+| Shared | `packages/shared` (`@peoplehub/shared`): pure rules both apps import. |
 | Framework | Next.js 16 App Router (`src/app`), React 19, Tailwind 4, shadcn-style components in `src/components`. There is no middleware: each page and route checks auth itself. Read `node_modules/next/dist/docs/` before using Next APIs: this version differs from older docs (see `AGENTS.md`). |
-| Data | PostgreSQL on **Supabase** (since 2026-12-16/17; Neon before, kept as a frozen copy). Prisma 7 (`prisma-client` generator → `src/generated/prisma`, `@prisma/adapter-pg`). Run the Prisma CLI from inside `peoplehub/` (local 7.10.x). |
+| Data | PostgreSQL on **Supabase** (since 2026-12-16/17; Neon before, kept as a frozen copy). Prisma 7 (`prisma-client` generator → `src/generated/prisma`, `@prisma/adapter-pg`). Run the Prisma CLI from inside `apps/web` (local 7.10.x). |
 | Auth | Better Auth (`src/lib/auth.ts`: email + password, Google, organizations, OAuth server for MCP) since 2026-12-23. `src/lib/request-auth.ts` resolves the caller (web cookie, or a Clerk bearer token from the mobile app); `src/lib/authz.ts` turns that into the app `Session`. See D-40 to D-44. |
 | Tenancy | `src/lib/db.ts`: tenant-scoped Prisma extension adds `organizationId` to every query; `runAsOrganization` / `runAsSession` (AsyncLocalStorage) bind it outside a browser request (cron jobs, MCP). |
 | Permissions | `src/lib/permissions.ts` (catalog, presets, defaults), custom access roles (`AccessRole`), enforced in every route with `requireSession` / `requirePermission`. Org admins always hold everything. |
@@ -134,10 +135,30 @@ Journal entry template:
 | D-65 | 2026-12-28 | _(superseded by D-67)_ **The app download prompt opens once per tab session and only while an APK is published.** It reads `GET /api/mobile/version` and links to that release's `apkUrl`; never shown on iPhone or iPad. | The user wants it each time the web app is opened. The build-time link alone can't tell whether a release exists (it answered 404). Rejected: on every page load (repeats on refresh), "don't show again" (not asked for). Tradeoffs: one more request per session; people who already installed the app still see it, because a browser can't tell. | `src/components/app-download-prompt.tsx`, `src/app/(app)/layout.tsx` |
 | D-66 | 2026-12-29 | _(superseded by D-67)_ **The app download prompt shows only on Android.** Amends D-65, which also showed it on desktop. | The user doesn't want it on laptops, where the APK can't be installed. The sidebar link and dashboard card still offer the download there. Tradeoff: an Android browser in desktop-site mode hides "Android" from the user agent, so it gets no prompt. |
 | D-67 | 2026-12-29 | **The web app has no app download prompt.** Supersedes D-65 and D-66. The sidebar link and dashboard card stay, and `GET /api/mobile/version` stays because the mobile updater reads it. | The user asked to remove the popup. Tradeoff: Android users of the web app find the app only through the sidebar or dashboard. | `src/app/(app)/layout.tsx` |
+| D-71 | 2026-12-30 | **Web and mobile live in one npm-workspaces monorepo**: `apps/web`, `apps/mobile`, `packages/shared`, one root lockfile. `apps/mobile/.env` stays committed. GitHub builds of the Android app start from a `mobile-vX.Y.Z` tag. | The apps share API types and rules that were copied by hand. EAS builds read `apps/mobile/.env` (only `EXPO_PUBLIC_*` values); without it the app falls back to `http://10.0.2.2:3000`. An `android-v…` trigger would fire on every release published by hand. Tradeoffs: one install covers both apps, a shared change affects both, and mobile resolves some transitive packages at the web's versions. Rejected: Turborepo (two apps don't need it), pnpm (a second migration at the same time). | `package.json`, `packages/shared`, `.gitignore`, `.github/workflows/release-android.yml` |
 
 ---
 
 ## 3. Daily journal
+
+### 2026-12-30: Web and mobile moved into one monorepo
+
+**Changed**
+- Two repos in sibling folders → npm workspaces `apps/web`, `apps/mobile`, `packages/shared`. Mobile history came in with `git subtree add`; commit hashes are unchanged.
+- Two lockfiles → one, merged from both so every direct dependency keeps its version.
+- `week-off.ts`, `profile-fields.ts`, `year-cycle.ts` were copied between the apps → `packages/shared/src`; `src/lib` files re-export them.
+- `release-android.yml` ran on `v*` in the mobile repo and published to the web repo with a PAT → runs on `mobile-v*` here and publishes `android-v*` to this repo with `github.token`. It has never run in either repo: the Android secrets were never set, and every release so far was an EAS build uploaded by hand.
+- Ignore rules lived in each repo's root → the root `.gitignore` repeats the ones that matter with full paths, because eas-cli on Windows skips nested `.gitignore` files and would upload `android/`, `.next/` and `credentials.json`.
+
+**Decisions:** D-71 (new)
+
+**Key files:** `package.json`, `.gitignore`, `packages/shared/`, `apps/web/next.config.ts`, `.github/workflows/release-android.yml`
+
+**Commits:** not committed yet, except the subtree import
+
+**Verified:** from clean clones, installed the way GitHub Actions (`npm ci --workspace mobile`) and Vercel (`npm ci`) do it: web build, typecheck, lint, 215 tests (148 DB tests skipped, no database configured) and the built app answering `/sign-in`; mobile typecheck, lint, Android bundle and `expo prebuild`. A debug-signed APK builds locally. The web's 418 production packages and the 91 npm packages in the Android bundle have the same versions as before. Not run: the release workflow, an EAS build, a Vercel deploy, the app on a phone.
+
+**Follow-ups:** merge the work still going on in the old repos (README, "Bringing in work from the old repos"; it carries D-68 to D-70); Vercel Root Directory `apps/web`; Android secrets on the repo that hosts this; run the cron workflows from one repo only; move `apps/mobile/src/lib/types.ts` to `packages/shared`.
 
 ### 2026-12-29: App download prompt removed
 
@@ -577,7 +598,7 @@ Journal entry template:
 
 ### 2026-11-26: HRMS gap closing (T1–T18, T20–T21, X1)
 
-**Changed** (task-by-task detail in [`TODO.md`](./TODO.md), mobile impact in [`MOBILE-HANDOFF.md`](./MOBILE-HANDOFF.md) M0–M14):
+**Changed** (task-by-task detail in [`TODO.md`](../apps/web/docs/TODO.md), mobile impact in [`MOBILE-HANDOFF.md`](../apps/web/docs/MOBILE-HANDOFF.md) M0–M14):
 - Gap analysis and plan written (`HRMS-GAP-ANALYSIS.md`, `TODO.md`).
 - **Access roles** (migration `20261126000000_access_roles`), `/roles`, `PUT /api/employees/[id]/access-role`. (D-10)
 - **Leave:** unpaid types skip balance checks; lazy prorated balances; computed carry-forward with cap (`LeaveType.maxCarryForward`); adjustment ledger and quota-change propagation; combined leave (`LeaveRequest.groupId`); preview with suggested split; return early / revoke (`/shorten`). (D-11)
@@ -608,7 +629,7 @@ Journal entry template:
 ### 2026-10-17 to 2026-10-19: first build
 
 **Changed**
-- Create Next App scaffold, then the whole V1 (see [`CHECKPOINT.md`](../CHECKPOINT.md)): Prisma schema + seed, route handlers for employees, org chart, lookups, leave (types, balances, requests, approve/reject/cancel), holidays, attendance (check-in/out, month calendar, team report with CSV, regularizations), custom JWT auth (later replaced, D-05), UI for dashboard / employees / org chart / leave / attendance, OpenAPI contract and generated Postman collection, Vitest unit tests. (D-01–D-03)
+- Create Next App scaffold, then the whole V1 (see [`CHECKPOINT.md`](../apps/web/CHECKPOINT.md)): Prisma schema + seed, route handlers for employees, org chart, lookups, leave (types, balances, requests, approve/reject/cancel), holidays, attendance (check-in/out, month calendar, team report with CSV, regularizations), custom JWT auth (later replaced, D-05), UI for dashboard / employees / org chart / leave / attendance, OpenAPI contract and generated Postman collection, Vitest unit tests. (D-01–D-03)
 - Check-in reworked into geofenced office vs remote sessions with remote-work requests (migrations `20261019044304_office_geofence_remote_work`, `20261019060000_attendance_sessions`). (D-04)
 
 **Commits:** `9ad02f6` initial commit · `18317b9` added project · `02602b2` completed the website · `ee5fe80` updated check-in feature.
@@ -617,7 +638,7 @@ Journal entry template:
 
 ## 4. Open items
 
-- **Roadmap:** T19 leave policy rules; T23–T28 offboarding, onboarding, documents, bulk import/export, reports, payroll export; F1 browser click-through; F2 mobile catch-up; F4 Expo push. See [`TODO.md`](./TODO.md).
+- **Roadmap:** T19 leave policy rules; T23–T28 offboarding, onboarding, documents, bulk import/export, reports, payroll export; F1 browser click-through; F2 mobile catch-up; F4 Expo push. See [`TODO.md`](../apps/web/docs/TODO.md).
 - **Auth:** move `../mobile` to Better Auth, then remove the Clerk bridge and `@clerk/backend`; organization logo upload; leave organization.
 - **MCP:** Whether `org.mcp` should be on by default for employees (needed for the self-service tools without a custom role).
 - **Environment:** `CRON_SECRET` (Vercel + GitHub secrets), `SECRETS_KEY`, `PLATFORM_ADMIN_EMAILS`, `NEXT_PUBLIC_ANDROID_APK_URL`, Google OAuth client (`GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`) for sign-in and Calendar.
@@ -631,9 +652,45 @@ Generated from `git log` by `scripts/devlog.mjs` (pre-commit hook / `npm run dev
 
 <!-- COMMIT-LEDGER:START (generated by scripts/devlog.mjs; do not edit by hand) -->
 
-_70 commits, last `6d7ff1f` on 2026-12-29._
+_85 commits, last `7215656` on 2026-12-30._
+
+### 2026-12-30
+
+- **`7215656`** Import mobile app into apps/mobile _(bugholic, 12:14, merge)_
+  > git-subtree-dir: apps/mobile
+  > git-subtree-mainline: 146e9746c27e6ebec8d43a65804734678d970cc1
+  > git-subtree-split: 4e63792cf692d3928c5f73a95eac14be81b474ac
 
 ### 2026-12-29
+
+- **`146e974`** removed popup _(bugholic, 23:22)_
+  <details><summary>6 files</summary>
+
+  - modified: `docs/DEVLOG.md`
+  - modified: `docs/MOBILE-HANDOFF.md`
+  - modified: `docs/PROJECT.md`
+  - modified: `docs/plans/better-auth-cutover.md`
+  - modified: `src/app/(app)/layout.tsx`
+  - deleted: `src/components/app-download-prompt.tsx`
+
+  </details>
+
+- **`4e63792`** fixed location issues _(bugholic, 23:22)_
+  <details><summary>11 files</summary>
+
+  - modified: `app.json`
+  - modified: `docs/ARCHITECTURE.md`
+  - modified: `docs/DECISIONS.md`
+  - modified: `docs/PROJECT.md`
+  - modified: `docs/STAR.md`
+  - modified: `src/app/(app)/(tabs)/index.tsx`
+  - modified: `src/app/(app)/_layout.tsx`
+  - modified: `src/components/punch-card.tsx`
+  - added: `src/hooks/use-app-location.tsx`
+  - added: `src/lib/geo.ts`
+  - modified: `src/lib/sync/engine.ts`
+
+  </details>
 
 - **`6d7ff1f`** fixxed app download popup _(bugholic, 00:16)_
   <details><summary>4 files</summary>
@@ -642,6 +699,19 @@ _70 commits, last `6d7ff1f` on 2026-12-29._
   - modified: `docs/PROJECT.md`
   - modified: `docs/STAR.md`
   - modified: `src/components/app-download-prompt.tsx`
+
+  </details>
+
+- **`077a996`** fixed attendance table _(bugholic, 00:09)_
+  <details><summary>7 files</summary>
+
+  - modified: `RELEASING.md`
+  - modified: `app.json`
+  - modified: `docs/DECISIONS.md`
+  - modified: `docs/PROJECT.md`
+  - added: `google-services.json`
+  - modified: `src/app/(app)/(tabs)/attendance.tsx`
+  - modified: `src/lib/dates.ts`
 
   </details>
 
@@ -721,6 +791,49 @@ _70 commits, last `6d7ff1f` on 2026-12-29._
 
   </details>
 
+- **`fd68339`** fixed mobile app _(bugholic, 20:55)_
+  <details><summary>37 files</summary>
+
+  - modified: `.github/workflows/release-android.yml`
+  - modified: `.gitignore`
+  - modified: `RELEASING.md`
+  - modified: `app.config.js`
+  - modified: `app.json`
+  - modified: `assets/images/android-icon-foreground.png`
+  - modified: `assets/images/android-icon-monochrome.png`
+  - modified: `assets/images/brand-logo.png`
+  - modified: `assets/images/brand-mark-dark.png`
+  - modified: `assets/images/brand-mark-light.png`
+  - modified: `assets/images/favicon.png`
+  - modified: `assets/images/icon.png`
+  - added: `assets/images/notification-icon.png`
+  - added: `assets/images/splash-icon-dark.png`
+  - modified: `assets/images/splash-icon.png`
+  - modified: `docs/ARCHITECTURE.md`
+  - modified: `docs/DECISIONS.md`
+  - modified: `docs/PROJECT.md`
+  - modified: `docs/STAR.md`
+  - modified: `eas.json`
+  - modified: `package-lock.json`
+  - modified: `package.json`
+  - modified: `scripts/build-apk.js`
+  - modified: `src/app/(app)/(tabs)/attendance.tsx`
+  - modified: `src/app/(app)/(tabs)/index.tsx`
+  - modified: `src/app/(app)/(tabs)/more.tsx`
+  - modified: `src/app/(app)/_layout.tsx`
+  - modified: `src/app/_layout.tsx`
+  - added: `src/components/app-update.tsx`
+  - modified: `src/components/auth-scaffold.tsx`
+  - modified: `src/components/calendar-card.tsx`
+  - added: `src/components/logo-splash.tsx`
+  - modified: `src/components/notification-bell.tsx`
+  - added: `src/hooks/use-app-update.tsx`
+  - added: `src/hooks/use-push.tsx`
+  - added: `src/lib/app-update.ts`
+  - added: `src/lib/push.ts`
+
+  </details>
+
 - **`0dab2a6`** fixed roles bug _(bugholic, 19:02)_
   > The manager role was needed to assign manully fixed.
   >
@@ -773,6 +886,25 @@ _70 commits, last `6d7ff1f` on 2026-12-29._
   - `src/app/`: 3 added, 48 modified
   - `src/components/`: 1 modified
   - `src/lib/`: 6 added, 12 modified
+
+  </details>
+
+- **`977e7d7`** Switch to Better Auth, add background widget punch and device integrity; rebuild screens on new UI _(bugholic, 12:20)_
+  <details><summary>112 files</summary>
+
+  - `.github/workflows/`: 1 modified
+  - `(root)`: 9 modified, 1 added
+  - `assets/images/`: 2 added
+  - `docs/`: 4 added
+  - `modules/device-integrity/`: 4 added
+  - `modules/widget-punch/`: 7 added
+  - `plugins/`: 3 added
+  - `src/`: 1 modified
+  - `src/app/`: 21 modified, 6 added
+  - `src/components/`: 9 modified, 15 added
+  - `src/hooks/`: 1 deleted, 1 added, 3 modified
+  - `src/lib/`: 9 modified, 11 added, 1 deleted
+  - `src/widgets/`: 3 added
 
   </details>
 
@@ -1192,6 +1324,61 @@ _70 commits, last `6d7ff1f` on 2026-12-29._
 
   </details>
 
+- **`0bbea34`** Added new feature: _(bugholic, 15:09)_
+  > Month Cycle for organizations
+  <details><summary>7 files</summary>
+
+  - modified: `src/app/(app)/(tabs)/index.tsx`
+  - modified: `src/app/(app)/(tabs)/leave.tsx`
+  - modified: `src/app/(app)/holidays.tsx`
+  - modified: `src/hooks/use-me.tsx`
+  - modified: `src/lib/dates.ts`
+  - modified: `src/lib/sync/engine.ts`
+  - modified: `src/lib/types.ts`
+
+  </details>
+
+- **`7efaf83`** updated backgroun job _(bugholic, 15:02)_
+  <details><summary>35 files</summary>
+
+  - modified: `app.json`
+  - modified: `package-lock.json`
+  - modified: `package.json`
+  - modified: `src/app/(app)/(tabs)/attendance.tsx`
+  - modified: `src/app/(app)/(tabs)/index.tsx`
+  - modified: `src/app/(app)/(tabs)/leave.tsx`
+  - modified: `src/app/(app)/(tabs)/more.tsx`
+  - modified: `src/app/(app)/(tabs)/people.tsx`
+  - modified: `src/app/(app)/_layout.tsx`
+  - modified: `src/app/(app)/attendance/regularize.tsx`
+  - modified: `src/app/(app)/employee/[id].tsx`
+  - modified: `src/app/(app)/employee/new.tsx`
+  - modified: `src/app/(app)/holidays.tsx`
+  - modified: `src/app/(app)/leave/apply.tsx`
+  - modified: `src/app/(app)/office-locations.tsx`
+  - modified: `src/app/(app)/org-chart.tsx`
+  - modified: `src/app/(app)/organization-settings.tsx`
+  - modified: `src/app/(app)/organization.tsx`
+  - modified: `src/app/(app)/structure.tsx`
+  - modified: `src/app/_layout.tsx`
+  - modified: `src/components/calendar-card.tsx`
+  - added: `src/components/sync-status.tsx`
+  - added: `src/hooks/use-local-query.ts`
+  - modified: `src/hooks/use-me.tsx`
+  - added: `src/hooks/use-online-api.ts`
+  - modified: `src/hooks/use-punch-sync.tsx`
+  - added: `src/hooks/use-sync.tsx`
+  - modified: `src/lib/api.ts`
+  - added: `src/lib/local-db.ts`
+  - added: `src/lib/punch-drain.ts`
+  - modified: `src/lib/punch-outbox.ts`
+  - added: `src/lib/sync/background.ts`
+  - added: `src/lib/sync/engine.ts`
+  - added: `src/lib/sync/mutations.ts`
+  - added: `src/lib/sync/transport.ts`
+
+  </details>
+
 - **`86da280`** fixed ui , added leaves MCP _(bugholic, 13:17)_
   <details><summary>8 files</summary>
 
@@ -1261,6 +1448,50 @@ _70 commits, last `6d7ff1f` on 2026-12-29._
 
   </details>
 
+- **`d0a4771`** Offline-first attendance punches: SQLite outbox with background sync _(bugholic, 01:00)_
+  > Punches are written to expo-sqlite first, then replayed to the API with a
+  > client UUID (idempotency key) and the tap time (occurredAt). Queued punches
+  > are overlaid on today's attendance so the timer and button work offline.
+  <details><summary>8 files</summary>
+
+  - modified: `package-lock.json`
+  - modified: `package.json`
+  - modified: `src/app/(app)/(tabs)/index.tsx`
+  - modified: `src/app/(app)/_layout.tsx`
+  - modified: `src/components/punch-card.tsx`
+  - added: `src/hooks/use-punch-sync.tsx`
+  - added: `src/lib/punch-outbox.ts`
+  - added: `src/lib/punch-overlay.ts`
+
+  </details>
+
+- **`288dcfe`** Switch app font to Google Sans; replace per-screen Snackbars with global toast _(bugholic, 00:28)_
+  <details><summary>21 files</summary>
+
+  - modified: `package-lock.json`
+  - modified: `package.json`
+  - modified: `src/app/(app)/(tabs)/attendance.tsx`
+  - modified: `src/app/(app)/(tabs)/index.tsx`
+  - modified: `src/app/(app)/(tabs)/leave.tsx`
+  - modified: `src/app/(app)/(tabs)/more.tsx`
+  - modified: `src/app/(app)/attendance/regularize.tsx`
+  - modified: `src/app/(app)/employee/[id].tsx`
+  - modified: `src/app/(app)/employee/new.tsx`
+  - modified: `src/app/(app)/holidays.tsx`
+  - modified: `src/app/(app)/leave/apply.tsx`
+  - modified: `src/app/(app)/office-locations.tsx`
+  - modified: `src/app/(app)/organization-settings.tsx`
+  - modified: `src/app/(app)/organization.tsx`
+  - modified: `src/app/(app)/structure.tsx`
+  - modified: `src/app/_layout.tsx`
+  - modified: `src/components/avatar.tsx`
+  - modified: `src/components/tab-bar.tsx`
+  - added: `src/components/toast.tsx`
+  - modified: `src/components/ui.tsx`
+  - modified: `src/theme.ts`
+
+  </details>
+
 - **`14b41cd`** Added user invite and database migrated _(bugholic, 00:07)_
   <details><summary>21 files</summary>
 
@@ -1296,6 +1527,45 @@ _70 commits, last `6d7ff1f` on 2026-12-29._
   </details>
 
 ### 2026-12-16
+
+- **`a4835ad`** Fix sign-in stuck on pending session; white splash/logo; webapp indigo palette _(bugholic, 15:06)_
+  > - Treat pending Clerk sessions as signed in (useAuth treatPendingAsSignedOut: false)
+  >   so users reach select-org instead of looping on sign-in with "already signed in".
+  > - Recover from session_exists on sign-in by activating the existing session.
+  > - Replace light-theme logo assets with white logo on black (splash, icons, brand logo).
+  > - Replace gold palette with the webapp's indigo tokens.
+  <details><summary>12 files</summary>
+
+  - modified: `assets/images/android-icon-foreground.png`
+  - modified: `assets/images/android-icon-monochrome.png`
+  - modified: `assets/images/brand-logo.png`
+  - modified: `assets/images/favicon.png`
+  - modified: `assets/images/icon.png`
+  - modified: `assets/images/splash-icon.png`
+  - modified: `src/app/_layout.tsx`
+  - modified: `src/app/sign-in.tsx`
+  - modified: `src/components/auth-scaffold.tsx`
+  - modified: `src/components/brand.tsx`
+  - modified: `src/components/hero.tsx`
+  - modified: `src/theme.ts`
+
+  </details>
+
+- **`0c4215f`** Updated new design, Updated admin related functions _(bugholic, 13:13)_
+  <details><summary>10 files</summary>
+
+  - modified: `app.json`
+  - added: `eas.json`
+  - modified: `src/app/(app)/(tabs)/index.tsx`
+  - modified: `src/app/(app)/(tabs)/more.tsx`
+  - modified: `src/app/(app)/_layout.tsx`
+  - added: `src/app/(app)/organization-settings.tsx`
+  - added: `src/components/hero.tsx`
+  - modified: `src/components/punch-card.tsx`
+  - modified: `src/hooks/use-me.tsx`
+  - modified: `src/lib/types.ts`
+
+  </details>
 
 - **`4be71f6`** Move shift-reminders cron to GitHub Actions (Vercel Hobby allows daily crons only) _(bugholic, 12:32)_
   <details><summary>2 files</summary>
@@ -1585,6 +1855,32 @@ _70 commits, last `6d7ff1f` on 2026-12-29._
 
 ### 2026-12-13
 
+- **`2e4a142`** fixed Ui and other factors. added a multi assign mailing server [ org based ] _(bugholic, 19:29)_
+  <details><summary>20 files</summary>
+
+  - deleted: `.claude/settings.json`
+  - added: `.github/workflows/release-android.yml`
+  - added: `RELEASING.md`
+  - added: `app.config.js`
+  - added: `plugins/with-release-signing.js`
+  - modified: `scripts/build-apk.js`
+  - modified: `src/app/(app)/(tabs)/attendance.tsx`
+  - modified: `src/app/(app)/(tabs)/index.tsx`
+  - modified: `src/app/(app)/(tabs)/leave.tsx`
+  - modified: `src/app/(app)/employee/[id].tsx`
+  - modified: `src/app/(app)/org-chart.tsx`
+  - modified: `src/components/auth-scaffold.tsx`
+  - added: `src/components/calendar-card.tsx`
+  - modified: `src/components/punch-card.tsx`
+  - modified: `src/components/tab-bar.tsx`
+  - modified: `src/components/ui.tsx`
+  - modified: `src/hooks/use-async.ts`
+  - modified: `src/hooks/use-me.tsx`
+  - modified: `src/lib/types.ts`
+  - modified: `src/theme.ts`
+
+  </details>
+
 - **`950a48d`** fixed mobile UI nd other features _(bugholic, 18:48)_
   <details><summary>50 files</summary>
 
@@ -1653,6 +1949,21 @@ _70 commits, last `6d7ff1f` on 2026-12-29._
 
 ### 2026-11-25
 
+- **`e6a4bd8`** first commit _(bugholic, 11:27)_
+  <details><summary>68 files</summary>
+
+  - `(root)`: 3 added, 4 modified
+  - `assets/images/`: 4 modified, 2 added
+  - `scripts/`: 1 added
+  - `src/`: 1 deleted, 1 added
+  - `src/app/`: 19 added, 1 modified, 2 deleted
+  - `src/components/`: 11 deleted, 8 added
+  - `src/constants/`: 1 deleted
+  - `src/hooks/`: 3 added, 3 deleted
+  - `src/lib/`: 4 added
+
+  </details>
+
 - **`8b58450`** deleted claude files _(bugholic, 10:51)_
   <details><summary>72 files</summary>
 
@@ -1662,6 +1973,24 @@ _70 commits, last `6d7ff1f` on 2026-12-29._
   </details>
 
 ### 2026-11-24
+
+- **`fe09961`** Initial commit _(bugholic, 16:32)_
+  > Generated by create-expo 5.1.9.
+  <details><summary>54 files</summary>
+
+  - `.claude/`: 1 added
+  - `.vscode/`: 2 added
+  - `(root)`: 8 added
+  - `assets/expo.icon/`: 3 added
+  - `assets/images/`: 20 added
+  - `scripts/`: 1 added
+  - `src/`: 1 added
+  - `src/app/`: 3 added
+  - `src/components/`: 11 added
+  - `src/constants/`: 1 added
+  - `src/hooks/`: 3 added
+
+  </details>
 
 - **`ba0d508`** fixed build _(bugholic, 15:35)_
   <details><summary>72 files</summary>

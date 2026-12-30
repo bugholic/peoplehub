@@ -1,7 +1,7 @@
 /**
- * Extended employee profile fields (docs/TODO.md T20/T21). Pure and client-safe: the single
+ * Extended employee profile fields (apps/web/docs/TODO.md T20/T21). Pure and client-safe: the single
  * catalog the form, the API's per-section permission check and the validators all build on.
- * Values live in the EmployeeProfile table (src/lib/employee-profile.ts).
+ * Values live in the EmployeeProfile table (apps/web/src/lib/employee-profile.ts).
  */
 
 export const PROFILE_SECTIONS = ["personal", "emergency", "employment", "sensitive"] as const;

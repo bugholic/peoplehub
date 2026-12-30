@@ -19,9 +19,9 @@ type MeValue = {
   role: Role;
   /** Organization admin. Gate features with `can`, not with this: custom roles hold any mix of rights. */
   isAdmin: boolean;
-  /** True when the person holds at least one of these permission keys (peoplehub/src/lib/permissions.ts). */
+  /** True when the person holds at least one of these permission keys (apps/web/src/lib/permissions.ts). */
   can: (...permissions: string[]) => boolean;
-  /** True when the organization's plan includes the module (peoplehub/src/lib/plans.ts). */
+  /** True when the organization's plan includes the module (apps/web/src/lib/plans.ts). */
   has: (module: string) => boolean;
   reload: () => void;
   refresh: () => void;

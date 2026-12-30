@@ -90,7 +90,7 @@ async function logOrganizationEndpoint(path: string, returned: Record<string, un
 
 export const auth = betterAuth({
   baseURL,
-  // peoplehub:// is the mobile app's scheme (mobile/app.json): OAuth callbacks return to it.
+  // peoplehub:// is the mobile app's scheme (apps/mobile/app.json): OAuth callbacks return to it.
   trustedOrigins: [...previewOrigins, "peoplehub://"],
   // The jwt plugin's session-token endpoint isn't used; OAuth tokens come from /oauth2/token.
   disabledPaths: ["/token"],

@@ -1,7 +1,7 @@
 import { dateToIso, formatDate, isoToDate } from '@/lib/dates';
 import type { LeaveBalance, LeavePreview, LeaveRequest, LeaveType } from '@/lib/types';
 
-/** Pure leave rules and labels, kept in step with the web's leave page and peoplehub/src/lib/leave.ts. */
+/** Pure leave rules and labels, kept in step with the web's leave page and apps/web/src/lib/leave.ts. */
 
 export type DayPart = LeaveRequest['dayPart'];
 export type LeavePart = { leaveTypeId: string; days: number };

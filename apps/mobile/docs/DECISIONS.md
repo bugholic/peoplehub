@@ -1,6 +1,6 @@
 # PeoplesHub mobile: decisions
 
-Append-only. To reverse a decision, add a new entry that supersedes it. Decisions that also bind the server are in `../peoplehub/docs/DEVLOG.md` §2.
+Append-only. To reverse a decision, add a new entry that supersedes it. Decisions that also bind the server are in `docs/DEVLOG.md` at the repo root §2, including the monorepo itself (D-71).
 
 ## 2026-12-24: Better Auth replaces Clerk
 

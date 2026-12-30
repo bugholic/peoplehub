@@ -9,7 +9,7 @@
  * LeaveBalance.year / LeaveBalanceAdjustment.year store this cycle year.
  *
  * Pure and client-safe. Server code passes the organization's start month explicitly; in the
- * browser, <YearCycleScope> sets it as the default (like setDisplayTimeZone in ./dates).
+ * browser, <YearCycleScope> sets it as the default (like setDisplayTimeZone in apps/web/src/lib/dates.ts).
  */
 
 export const DEFAULT_YEAR_START_MONTH = 1;

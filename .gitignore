@@ -1,44 +1,52 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+# Rules for the whole repo. eas-cli on Windows only honours this file, not the .gitignore files inside apps/*, and
+# uploads everything it doesn't see ignored. So whatever must stay off EAS (secrets, build output, android/) is
+# listed here with its full path as well.
 
 # dependencies
-/node_modules
-/.pnp
-.pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
+node_modules/
 
-# testing
-/coverage
+# env files. apps/mobile/.env is committed on purpose: it holds only EXPO_PUBLIC_* values and EAS builds read it.
+.env*.local
+/.env
+/apps/web/.env*
 
-# next.js
-/.next/
-/out/
+# signing keys and service accounts (google-services.json is not secret and is committed)
+*.jks
+*.p8
+*.p12
+*.key
+*.pem
+*.mobileprovision
+*service-account*.json
+*firebase-adminsdk*.json
+credentials.json
 
-# production
-/build
+# web
+/apps/web/.next/
+/apps/web/out/
+/apps/web/build/
+/apps/web/coverage/
+/apps/web/src/generated/prisma
+next-env.d.ts
+.vercel
+.neon
+
+# mobile
+/apps/mobile/ios/
+/apps/mobile/android/
+/apps/mobile/modules/*/android/build/
+/apps/mobile/modules/*/android/.gradle/
+/apps/mobile/dist/
+/apps/mobile/web-build/
+.expo/
+.kotlin/
+expo-env.d.ts
+.metro-health-check*
 
 # misc
-.DS_Store
-*.pem
-
-# debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.pnpm-debug.log*
-
-# env files (can opt-in for committing if needed)
-.env*
-
-# vercel
-.vercel
-
-# typescript
 *.tsbuildinfo
-next-env.d.ts
-
-/src/generated/prisma
-.neon
+*.orig.*
+.DS_Store
+npm-debug.*
+yarn-debug.*
+yarn-error.*

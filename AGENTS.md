@@ -1,12 +1,8 @@
-<!-- BEGIN:nextjs-agent-rules -->
+npm workspaces monorepo; layout and commands are in `README.md`. Read `apps/web/AGENTS.md` or `apps/mobile/AGENTS.md` before changing that app.
 
-## This is NOT the Next.js you know
-
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
-
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
-
-<!-- END:nextjs-agent-rules -->
+- Install only from the repo root. Code both apps need goes in `packages/shared`: pure TypeScript, no Node, DOM, React or Prisma imports.
+- `apps/*/src/lib/{week-off,profile-fields,year-cycle}.ts` only re-export the shared package. Change `packages/shared/src`.
+- Anything under `apps/` that must not be uploaded to EAS (secrets, build output) goes in the root `.gitignore` with its full path; eas-cli on Windows skips nested ones.
 
 ## Developer log
 

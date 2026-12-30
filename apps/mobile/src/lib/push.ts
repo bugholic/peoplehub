@@ -6,7 +6,7 @@ import { apiCall } from '@/lib/sync/transport';
 
 export const pushSupported = Platform.OS === 'android' || Platform.OS === 'ios';
 
-/** Must match ANDROID_CHANNEL in peoplehub/src/lib/push.ts and `defaultChannel` in app.json. */
+/** Must match ANDROID_CHANNEL in apps/web/src/lib/push.ts and `defaultChannel` in app.json. */
 const CHANNEL = 'default';
 
 if (pushSupported) {

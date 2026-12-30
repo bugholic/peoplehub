@@ -1,5 +1,9 @@
 # PeoplesHub mobile: architecture
 
+## Shared code
+
+`packages/shared` (`@peoplehub/shared`) holds the week-off, profile-field and year-cycle rules used by web and mobile. `src/lib/week-off.ts` and `profile-fields.ts` re-export it; `year-cycle.ts` re-exports it with the start month required. Metro finds the workspace without a `metro.config.js`.
+
 ## Provider tree
 
 `index.ts` is the entry point: it registers the background sync and widget punch tasks, then loads `expo-router/entry`. Background starts load no route module, so tasks can't be registered in a layout.

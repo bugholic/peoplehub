@@ -239,7 +239,7 @@ export function StatTile({
   );
 }
 
-/** Same status colours and wording as the web Badge (peoplehub/src/components/ui.tsx). */
+/** Same status colours and wording as the web Badge (apps/web/src/components/ui.tsx). */
 export function StatusPill({ status, label }: { status: string; label?: string }) {
   const colors = useAppColors();
   const green = { bg: colors.goodSoft, fg: colors.good, line: colors.goodLine };

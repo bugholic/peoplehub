@@ -12,7 +12,7 @@ const BOUNCE = css.keyframes({
   '100%': { transform: [{ translateY: -1.5 }] },
 });
 
-/** The web's Spinner (peoplehub/src/components/ui.tsx). Holds still when the system asks for reduced motion. */
+/** The web's Spinner (apps/web/src/components/ui.tsx). Holds still when the system asks for reduced motion. */
 export function Spinner({ label = 'Loading…' }: { label?: string }) {
   const colors = useAppColors();
   const still = useReducedMotion();

@@ -1,13 +1,13 @@
 # Web → mobile handoff
 
-What changed in the web app and API since the mobile app (`../mobile`, Expo Router) was last
+What changed in the web app and API since the mobile app (`apps/mobile`, Expo Router) was last
 updated, written as a spec for bringing mobile to parity. **Kept up to date after every web
 task** (same cadence as [`TODO.md`](./TODO.md)); the mobile catch-up itself is TODO item **F2**.
 
 - The API contract is [`openapi/peoplehub.yaml`](../openapi/peoplehub.yaml). This file explains the behaviour
   and the UI to build; the spec has the exact schemas.
 - Errors are always `{"error": {"code": "...", "message": "..."}}`. `message` is user-facing; branch on `code`.
-- Mobile files referenced below are relative to `mobile/src/`.
+- Mobile files referenced below are relative to `apps/mobile/src/`.
 
 Status legend: ⬜ not started on mobile · 🟨 partly · ✅ done on mobile
 

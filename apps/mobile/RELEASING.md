@@ -1,9 +1,8 @@
 # Releasing the Android app
 
-Releases are built by GitHub Actions (`.github/workflows/release-android.yml`) when a `vX.Y.Z` tag is
-pushed to this repo. The signed APK is published as a Release on the **public** web repo
-`bugholic/bugs-peoplehub` (tag `android-vX.Y.Z`), because release assets on this private repo need a
-GitHub login to download.
+Releases are built by GitHub Actions (`.github/workflows/release-android.yml` in the repo root) when a
+`mobile-vX.Y.Z` tag is pushed. The signed APK is published as a Release on the same repo, tagged `android-vX.Y.Z`.
+Releases published by hand use the `android-vX.Y.Z` tag directly, which does not start the workflow.
 
 Stable download link (the web app's `NEXT_PUBLIC_ANDROID_APK_URL`):
 
@@ -11,13 +10,13 @@ Stable download link (the web app's `NEXT_PUBLIC_ANDROID_APK_URL`):
 
 ## Cutting a release
 
-    git tag v1.0.1
-    git push origin v1.0.1
+    git tag mobile-v1.0.1
+    git push origin mobile-v1.0.1
 
 The version comes from the tag: `versionName` = `1.0.1`, `versionCode` = `10001`
 (`major*10000 + minor*100 + patch`, computed in `app.config.js`). Minor and patch go up to 99.
 A version must be higher than the last one, or phones refuse the update.
-To build with EAS instead, raise `version` in `app.json` first, then run `npx eas-cli@latest build -p android --profile production`. This does not publish the release or `version.json`, so installed apps are not offered it.
+To build with EAS instead, work in `apps/mobile`: raise `version` in `app.json` first, then run `npx eas-cli@latest build -p android --profile production`. This does not publish the release or `version.json`, so installed apps are not offered it.
 
 To rebuild without a tag: Actions → "Release Android APK" → Run workflow, enter the version.
 
@@ -61,7 +60,7 @@ If "enhanced push security" is turned on for the Expo project, set `EXPO_ACCESS_
 ## One-time setup
 
 1. `gh auth login`
-2. Signing secrets (from this repo's folder, Git Bash):
+2. Signing secrets (from the repo root, Git Bash):
 
        d=~/.peoplehub-signing
        . <(grep -v '^#' $d/signing.properties | sed 's/^/export /')
@@ -74,12 +73,7 @@ If "enhanced push security" is turned on for the Expo project, set `EXPO_ACCESS_
 
        gh secret set EXPO_PUBLIC_API_URL --body "https://bugs-peoplehub.vercel.app"
 
-4. `RELEASES_TOKEN`: a fine-grained personal access token (GitHub → Settings → Developer settings),
-   repository access **only** `bugholic/bugs-peoplehub`, permission **Contents: Read and write**.
-
-       gh secret set RELEASES_TOKEN
-
-5. Web app: set `NEXT_PUBLIC_ANDROID_APK_URL` to the stable link above in Vercel and redeploy.
+4. Web app: set `NEXT_PUBLIC_ANDROID_APK_URL` to the stable link above in Vercel and redeploy.
 
 ## Moving off the debug-signed 1.0.0
 

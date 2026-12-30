@@ -103,7 +103,7 @@ export type ReportsStatus = { members: PresenceMember[] };
  */
 export type OrgChart = { scope: 'organization' | 'team'; nodes: OrgNode[] };
 
-/** GET /api/calendar, PUT /api/calendar/preference (mirrors peoplehub/src/lib/calendar-shared.ts). */
+/** GET /api/calendar, PUT /api/calendar/preference (mirrors apps/web/src/lib/calendar-shared.ts). */
 export type CalendarStatus = 'disabled' | 'not_asked' | 'declined' | 'needs_permission' | 'connected' | 'error';
 export type CalendarEvent = {
   id: string;

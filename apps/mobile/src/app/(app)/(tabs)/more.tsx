@@ -113,7 +113,7 @@ export default function MoreScreen() {
     }
   }
 
-  // Same permission and plan checks as the web sidebar (peoplehub/src/components/nav-sidebar.tsx).
+  // Same permission and plan checks as the web sidebar (apps/web/src/components/nav-sidebar.tsx).
   const workspace = visible([
     { icon: 'bell-outline', title: 'Notifications', subtitle: 'Requests, decisions and reminders', href: '/notifications' },
     has('org_chart') && {

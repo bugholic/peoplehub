@@ -1,7 +1,7 @@
 import { MD3DarkTheme, MD3LightTheme, configureFonts, useTheme, type MD3Theme } from 'react-native-paper';
 
 /**
- * The web app's tokens (peoplehub/src/app/globals.css) as sRGB hex. The web's translucent "glass" fills are
+ * The web app's tokens (apps/web/src/app/globals.css) as sRGB hex. The web's translucent "glass" fills are
  * flattened over its phone canvas (dashboard/mobile-home.tsx: #f8f9fc / #0b0c11), because a blur per card is
  * too slow in Android lists. Status colours are Tailwind's emerald / amber / rose / sky / violet, as in the web Badge.
  */

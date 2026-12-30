@@ -1,10 +1,10 @@
 # PeopleHub
 
-Multi-tenant HRMS: employee directory, attendance, leave, holidays, notifications, roles, an activity log for organization admins, platform plans and an MCP server. History and reasoning live in [`DEVLOG.md`](./DEVLOG.md); structure in [`ARCHITECTURE.md`](./ARCHITECTURE.md).
+Multi-tenant HRMS: employee directory, attendance, leave, holidays, notifications, roles, an activity log for organization admins, platform plans and an MCP server. History and reasoning live in [`DEVLOG.md`](../../../docs/DEVLOG.md); structure in [`ARCHITECTURE.md`](./ARCHITECTURE.md).
 
 ## Setup
 
-1. `npm install`
+1. `npm install` in the repo root; the other commands run in `apps/web`
 2. Create `.env` with the variables below. For a local database, put `DATABASE_URL` and `DIRECT_URL` in `.env.local` (it overrides `.env`) and run Postgres in Podman:
    `podman run -d --name peoplehub-db -e POSTGRES_USER=peoplehub -e POSTGRES_PASSWORD=peoplehub -e POSTGRES_DB=peoplehub -p 127.0.0.1:5434:5432 -v peoplehub-data:/var/lib/postgresql/data docker.io/library/postgres:16` (later: `podman start peoplehub-db`)
    For local mail: `podman run -d --name peoplehub-mail -p 127.0.0.1:1025:1025 -p 127.0.0.1:8025:8025 docker.io/axllent/mailpit --smtp-auth-accept-any --smtp-auth-allow-insecure`, then `EMAIL_PROVIDER=smtp`, `SMTP_HOST=127.0.0.1`, `SMTP_PORT=1025`, `SMTP_SECURE=false` (any user/password) in `.env.local`; read mail at http://localhost:8025. `BETTER_AUTH_URL` must match the port `npm run dev` uses.
@@ -33,6 +33,7 @@ Multi-tenant HRMS: employee directory, attendance, leave, holidays, notification
 
 ## Changelog
 
+- 2026-12-30: Moved to `apps/web` in the monorepo. Week-off, profile-field and year-cycle rules live in `packages/shared`.
 - 2026-12-29: Removed the app download prompt (`AppDownloadPrompt`). The sidebar link and dashboard card still offer the Android app.
 - 2026-12-29: The app download prompt (`AppDownloadPrompt`) shows only on Android, no longer on laptops.
 - 2026-12-28: Signed-in pages offer the Android app in a dialog once per tab session, while a release is published.

@@ -17,7 +17,7 @@ export type AndroidRelease = z.infer<typeof manifestSchema> & {
 
 const REVALIDATE_SECONDS = 300;
 
-/** 1.2.3 -> 10203, as in mobile/app.config.js; 0 when unset or malformed. */
+/** 1.2.3 -> 10203, as in apps/mobile/app.config.js; 0 when unset or malformed. */
 export function versionCode(version: string | undefined): number {
   const m = /^(\d+)\.(\d{1,2})\.(\d{1,2})$/.exec(version?.trim() ?? "");
   return m ? Number(m[1]) * 10000 + Number(m[2]) * 100 + Number(m[3]) : 0;

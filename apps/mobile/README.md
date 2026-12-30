@@ -1,19 +1,19 @@
 # PeopleHub mobile
 
-Expo (SDK 58) client for the PeopleHub Next.js app in `../peoplehub`. It talks to the same `/api/*` routes with a Better Auth session cookie — there is no separate backend.
+Expo (SDK 58) client for the PeopleHub Next.js app in `apps/web`. It talks to the same `/api/*` routes with a Better Auth session cookie — there is no separate backend.
 
 ## Run it
 
 ```bash
-npm install
+npm install          # in the repo root
+cd apps/mobile
 npx expo start
 ```
 
 The web app must be running on port 3000:
 
 ```bash
-cd ../peoplehub
-npm run dev
+npm run dev:web      # from the repo root
 ```
 
 Default API target is `http://10.0.2.2:3000` on Android and `http://localhost:3000` elsewhere. Override with `EXPO_PUBLIC_API_URL` in `.env` (a LAN IP for a physical device, or a deployed URL).
@@ -53,7 +53,7 @@ EXPO_PUBLIC_API_URL=https://...   # must be the same origin as the server's BETT
 EXPO_PUBLIC_APP_TZ=Asia/Kolkata   # used until /api/me returns the person's own zone
 ```
 
-- Google redirects to `<API origin>/api/auth/callback/google` (registered in the Google OAuth client), then back to `peoplehub://sso-callback`. The server trusts the `peoplehub://` scheme (`trustedOrigins` in `peoplehub/src/lib/auth.ts`).
+- Google redirects to `<API origin>/api/auth/callback/google` (registered in the Google OAuth client), then back to `peoplehub://sso-callback`. The server trusts the `peoplehub://` scheme (`trustedOrigins` in `apps/web/src/lib/auth.ts`).
 - Google sign-in on an emulator with a local server: `adb reverse tcp:3000 tcp:3000` and `EXPO_PUBLIC_API_URL=http://localhost:3000`.
 - How the session is stored and sent: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md#auth).
 

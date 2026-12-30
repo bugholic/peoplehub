@@ -80,7 +80,7 @@ function toDraft(shift: AdminShift): Draft {
   };
 }
 
-/** Same limits as the API (peoplehub/src/lib/validators.ts, shiftFields). */
+/** Same limits as the API (apps/web/src/lib/validators.ts, shiftFields). */
 function problemWith(draft: Draft): string | null {
   const grace = toNumber(draft.grace);
   const half = toNumber(draft.halfDayHours);

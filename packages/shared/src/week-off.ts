@@ -1,5 +1,5 @@
 /**
- * Week-off patterns (docs/TODO.md T14). Pure, so both server and browser can use it.
+ * Week-off patterns (apps/web/docs/TODO.md T14). Pure, so both server and browser can use it.
  *
  * A pattern is a comma-separated list of tokens, stored as text on Organization.weekOff
  * (default "0,6") and optionally overridden per Location.weekOff:
