@@ -1,0 +1,6 @@
+<resources>
+  <string name="widget_punch_channel">Widget check-in</string>
+  <string name="widget_punch_checking_in">Checking you in…</string>
+  <string name="widget_punch_checking_out">Checking you out…</string>
+  <string name="widget_punch_open_app">Open PeoplesHub to check in or out</string>
+</resources>

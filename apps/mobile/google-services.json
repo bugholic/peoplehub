@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "376828308855",
+    "project_id": "peoplehub-68686",
+    "storage_bucket": "peoplehub-68686.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:376828308855:android:da0b520de503a6206f4572",
+        "android_client_info": {
+          "package_name": "com.peoplehub.mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBkHyIILJwi2SSd1I8mTwbjfR4Q2u58IJk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

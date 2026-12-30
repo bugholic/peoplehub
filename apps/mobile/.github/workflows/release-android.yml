@@ -1,0 +1,144 @@
+# Builds a signed Android APK when a version tag is pushed and publishes it as a GitHub Release
+# on the PUBLIC web repo (this repo is private, so its release assets need a GitHub login).
+#
+#   git tag v1.0.1 && git push origin v1.0.1
+#
+# Stable download link (point the web app's NEXT_PUBLIC_ANDROID_APK_URL here):
+#   https://github.com/bugholic/bugs-peoplehub/releases/latest/download/peopleshub.apk
+#
+# Repository secrets (Settings -> Secrets and variables -> Actions):
+#   ANDROID_KEYSTORE_BASE64            base64 of the upload keystore (.jks)
+#   ANDROID_KEYSTORE_PASSWORD
+#   ANDROID_KEY_ALIAS
+#   ANDROID_KEY_PASSWORD
+#   RELEASES_TOKEN                     fine-grained PAT: bugholic/bugs-peoplehub, Contents: read & write
+#   EXPO_PUBLIC_API_URL                e.g. https://bugs-peoplehub.vercel.app
+#   EXPO_PUBLIC_APP_TZ                 optional, defaults to Asia/Kolkata
+
+name: Release Android APK
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to build, MAJOR.MINOR.PATCH (no "v")'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-android
+  cancel-in-progress: false
+
+env:
+  RELEASE_REPO: bugholic/bugs-peoplehub
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: version
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            v="${{ inputs.version }}"
+          else
+            v="${GITHUB_REF_NAME#v}"
+          fi
+          echo "$v" | grep -Eq '^[0-9]+\.[0-9]{1,2}\.[0-9]{1,2}$' || { echo "Bad version: $v"; exit 1; }
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "tag=android-v$v" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - run: npm ci
+
+      - name: Restore keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          [ -n "$KEYSTORE_BASE64" ] || { echo "ANDROID_KEYSTORE_BASE64 secret is missing"; exit 1; }
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+
+      - name: Prebuild android/
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          [ -f google-services.json ] || echo "::warning::google-services.json is missing: push notifications will not work in this build"
+          npx expo prebuild -p android --clean --no-install
+
+      - name: Build release APK
+        working-directory: android
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version }}
+          REQUIRE_RELEASE_SIGNING: '1'
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/upload.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          # Inlined into the JS bundle at build time.
+          EXPO_PUBLIC_API_URL: ${{ secrets.EXPO_PUBLIC_API_URL }}
+          EXPO_PUBLIC_APP_TZ: ${{ secrets.EXPO_PUBLIC_APP_TZ || 'Asia/Kolkata' }}
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon
+
+      - name: Verify signature
+        run: |
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$apksigner" verify --print-certs "$apk" | tee certs.txt
+          if grep -q "CN=Android Debug" certs.txt; then echo "APK is debug-signed"; exit 1; fi
+          cp "$apk" peopleshub.apk
+          cp "$apk" "peopleshub-${{ steps.version.outputs.version }}.apk"
+          sha256sum peopleshub*.apk > SHA256SUMS.txt
+
+      # Read by the web app's GET /api/mobile/version, which the in-app updater asks. The APK URL names the tag, so a
+      # release published mid-download can't swap the file under a phone that already has this checksum.
+      - name: Write version.json
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          aapt2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          badging=$("$aapt2" dump badging peopleshub.apk | head -1)
+          code=$(sed -E "s/.*versionCode='([0-9]+)'.*/\1/" <<< "$badging")
+          name=$(sed -E "s/.*versionName='([^']+)'.*/\1/" <<< "$badging")
+          jq -n --arg name "$name" --argjson code "$code" \
+            --arg url "https://github.com/$RELEASE_REPO/releases/download/$TAG/peopleshub.apk" \
+            --arg sha "$(sha256sum peopleshub.apk | cut -d' ' -f1)" --argjson size "$(stat -c %s peopleshub.apk)" \
+            '{versionName: $name, versionCode: $code, apkUrl: $url, sha256: $sha, size: $size}' | tee version.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: peopleshub-${{ steps.version.outputs.version }}
+          path: |
+            peopleshub*.apk
+            SHA256SUMS.txt
+            version.json
+
+      - name: Publish release on ${{ env.RELEASE_REPO }}
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          [ -n "$GH_TOKEN" ] || { echo "RELEASES_TOKEN secret is missing"; exit 1; }
+          gh release create "$TAG" peopleshub.apk "peopleshub-$VERSION.apk" SHA256SUMS.txt version.json \
+            --repo "$RELEASE_REPO" \
+            --title "PeopleHub Android $VERSION" \
+            --notes "Android APK (arm64-v8a) for PeopleHub $VERSION. Install \`peopleshub.apk\` on the phone; allow installs from this source when Android asks." \
+            --latest
